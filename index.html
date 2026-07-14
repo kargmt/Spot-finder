@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elite Spot Finder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+        }
+
+        * { box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { margin: 0; padding: 16px; background-color: var(--bg); color: var(--text); }
+        .header { text-align: center; margin-bottom: 24px; }
+        .header h2 { margin: 0; font-size: 24px; color: var(--primary); }
+        .card { background: var(--card); padding: 20px; border-radius: var(--radius-lg); box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 14px; }
+        input[type="text"], input[type="number"], select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 15px; outline: none; background: #fff; }
+        input:focus, select:focus { border-color: var(--primary); }
+        .row { display: flex; gap: 10px; }
+        .row > div { flex: 1; }
+        button.btn-primary { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: var(--radius-md); font-size: 16px; font-weight: 600; cursor: pointer; }
+        button.btn-secondary { background: transparent; border: 1px solid var(--border); padding: 10px; border-radius: var(--radius-md); width: 100%; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+        .spot-card { background: var(--card); padding: 16px; border-radius: var(--radius-md); margin-bottom: 12px; border: 1px solid var(--border); }
+        .spot-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .spot-name { font-weight: 600; font-size: 16px; }
+        .spot-rating { background: #fef08a; color: #854d0e; padding: 2px 8px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+        .spot-meta { color: var(--text-muted); font-size: 13px; margin: 4px 0 12px 0; }
+        .directions-btn { display: block; text-align: center; background: #f1f5f9; color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px; border-radius: var(--radius-sm); }
+        #map { display: none; }
+    </style>
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY_HERE&libraries=places"></script>
+</head>
+<body>
+
+    <div class="header">
+        <h2>⭐ Custom Spot Finder</h2>
+    </div>
+
+    <div class="card">
+        <div class="form-group">
+            <label for="search-input">Location</label>
+            <input type="text" id="search-input" placeholder="Search neighborhood or city...">
+        </div>
+        
+        <button class="btn-secondary" onclick="useCurrentLocation()">📍 Use My Current Location</button>
+
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category">
+                <option value="cafe">☕ Cafe</option>
+                <option value="restaurant">🍔 Restaurant</option>
+                <option value="bakery">🥐 Bakery</option>
+                <option value="bar_club">🍸 Bar & Club</option>
+                <option value="lodging">🏨 Hotel</option>
+                <option value="gas_station">⛽ Gas Station</option>
+                <option value="groceries">🛒 Groceries & Markets</option>
+                <option value="recreation">🎡 Entertainment & Recreation</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="radius">Search Radius</label>
+            <select id="radius">
+                <option value="1000">1 km</option>
+                <option value="3000" selected>3 km</option>
+                <option value="5000">5 km</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="time-limit">Operating Hours</label>
+            <select id="time-limit">
+                <option value="any">Any Time (No Limit)</option>
+                <option value="now">Open Now</option>
+                <option value="24h">Open 24 Hours</option>
+                <option value="late">Open After 10:00 PM</option>
+                <option value="early">Open Before 9:00 AM</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <div class="row">
+                <div>
+                    <label for="min-rating">Min Rating</label>
+                    <select id="min-rating">
+                        <option value="0">Any Rating</option>
+                        <option value="4.0">4.0+</option>
+                        <option value="4.3" selected>4.3+</option>
+                        <option value="4.5">4.5+</option>
+                        <option value="4.7">4.7+</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="min-reviews">Min Reviews</label>
+                    <input type="number" id="min-reviews" value="500" min="0">
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="findSpots()">🚀 Find Vetted Spots</button>
+    </div>
+
+    <div id="map"></div>
+    <div id="results-count" style="font-weight:700; margin-bottom:12px;"></div>
+    <div id="results"></div>
+
+    <script>
+        let map, placesService, autocomplete, searchCoordinates;
+
+        window.onload = function() {
+            if(typeof google === 'undefined') return;
+            autocomplete = new google.maps.places.Autocomplete(document.getElementById('search-input'));
+            autocomplete.addListener('place_changed', () => {
+                const place = autocomplete.getPlace();
+                if (place.geometry) searchCoordinates = place.geometry.location;
+            });
+            placesService = new google.maps.places.PlacesService(document.getElementById('map'));
+        };
+
+        function useCurrentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    searchCoordinates = new google.maps.LatLng(position.coords.latitude, position.coords.longitude);
+                    document.getElementById('search-input').value = "Current Location";
+                }, () => { alert("Location access denied."); });
+            }
+        }
+
+        function findSpots() {
+            if (!searchCoordinates) { return alert("Please select a location first!"); }
+            const categorySelection = document.getElementById('category').value;
+            const radius = parseInt(document.getElementById('radius').value);
+
+            let googleTypes = [categorySelection];
+            if (categorySelection === 'bar_club') googleTypes = ['bar', 'night_club'];
+            else if (categorySelection === 'groceries') googleTypes = ['supermarket', 'convenience_store'];
+            else if (categorySelection === 'recreation') googleTypes = ['amusement_park', 'museum', 'movie_theater', 'park', 'zoo'];
+
+            const searchPromises = googleTypes.map(type => {
+                return new Promise((resolve) => {
+                    placesService.nearbySearch({ location: searchCoordinates, radius: radius, type: type }, 
+                    (res, status) => resolve(status === google.maps.places.PlacesServiceStatus.OK ? res : []));
+                });
+            });
+
+            Promise.all(searchPromises).then(resultsArray => {
+                let combined = [].concat(...resultsArray);
+                let uniqueMap = new Map();
+                combined.forEach(item => uniqueMap.set(item.place_id, item));
+                handleResults(Array.from(uniqueMap.values()));
+            });
+        }
+
+        function handleResults(results) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = "";
+            
+            const minRating = parseFloat(document.getElementById('min-rating').value);
+            const minReviews = parseInt(document.getElementById('min-reviews').value) || 0;
+            const timeLimit = document.getElementById('time-limit').value;
+
+            // Simple client-side filters
+            const filtered = results.filter(place => {
+                const matchesRating = !minRating || (place.rating && place.rating >= minRating);
+                const matchesReviews = !minReviews || (place.user_ratings_total && place.user_ratings_total >= minReviews);
+                
+                let matchesTime = true;
+                if (place.opening_hours) {
+                    if (timeLimit === 'now') matchesTime = place.opening_hours.isOpen();
+                    // Custom rule fallbacks via API status markers
+                    if (timeLimit === '24h') matchesTime = place.opening_hours.periods?.some(p => p.open && !p.close);
+                }
+                return matchesRating && matchesReviews && matchesTime;
+            });
+
+            document.getElementById('results-count').innerText = `✨ Found ${filtered.length} Vetted Spots`;
+
+            if (filtered.length === 0) {
+                resultsDiv.innerHTML = "<div class='spot-card'>No spots matched your settings.</div>";
+                return;
+            }
+
+            filtered.forEach(place => {
+                const card = document.createElement('div');
+                card.className = 'spot-card';
+                const rating = place.rating ? `★ ${place.rating.toFixed(1)}` : '★ New';
+                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name)}&query_place_id=${place.place_id}`;
+                card.innerHTML = `
+                    <div class="spot-header"><div class="spot-name">${place.name}</div><div class="spot-rating">${rating}</div></div>
+                    <div class="spot-meta">${place.user_ratings_total || 0} reviews • ${place.vicinity || 'Nearby'}</div>
+                    <a class="directions-btn" href="${mapsUrl}" target="_blank">Open in Google Maps</a>
+                `;
+                resultsDiv.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
